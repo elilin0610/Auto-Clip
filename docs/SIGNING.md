@@ -2,9 +2,11 @@
 
 [繁體中文](SIGNING.zh-TW.md)
 
-Signing is what lets people (and Smart App Control) trust a downloaded `ApexHighlighter.App.exe` without turning SAC off. **You do not need it for your own PC**: start the app with `dotnet ...\ApexHighlighter.App.dll` (see the README), because `dotnet.exe` is already signed by Microsoft.
+Signing is what lets people (and Smart App Control) trust `ApexHighlighter.App.exe`, `apexhl.exe`, and their `.dll` files without turning SAC off. Even when launched through Microsoft-signed `dotnet.exe`, Windows Code Integrity still evaluates unsigned `.dll` assemblies loaded by CoreCLR—so running `dotnet ...\apexhl.dll` or rebuilt `.dll` files can still be blocked with `0x800711C7`. Trusted CA signing is the reliable solution.
 
-Getting a certificate needs your own identity documents and payment, so only you can do it. Everything after that is ready in this repo.
+**Current status:** This project does not have a code signing certificate yet, so current releases are **unsigned** (they still ship with `SHA256SUMS.txt`).
+
+Getting a certificate (or applying to SignPath Foundation) has to be done by the maintainer. The build and packaging scripts in this repo are prepared for once signing is set up.
 
 ## Which option fits
 
@@ -43,6 +45,17 @@ The workflow uses `azure/trusted-signing-action@v0`. If Microsoft has renamed it
 4. Upload `out\release\*.zip` and `out\release\SHA256SUMS.txt` to a GitHub Release.
 
 If the CA offers cloud signing instead of a token, follow its signtool or GitHub Action instructions and sign `out\publish` between `package.ps1 -PublishOnly` and `package.ps1 -PackOnly`.
+
+## Option C: SignPath Foundation (free for open-source projects)
+
+This repository is MIT-licensed, which meets SignPath Foundation's open-source license requirement.
+
+1. Make the GitHub repository public and publish at least one initial release (for example, push tag `v0.1.0` with `SIGNING_MODE` unset; `.github/workflows/release.yml` will create the unsigned GitHub Release with `SHA256SUMS.txt`).
+2. Apply at [signpath.org](https://signpath.org/) (review typically takes about 1 week).
+3. Once approved, configure your SignPath project/signing policy to trust this repository's GitHub Actions workflow, add the SignPath signing step to `.github/workflows/release.yml`, and include SignPath's required code-signing attribution and privacy statement in the README.
+4. Notes:
+   - Signed releases show **SignPath Foundation** as the publisher.
+   - SignPath signs official CI releases (not local dev builds from `dotnet build`).
 
 ## Checking a download (for users)
 

@@ -2,6 +2,8 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
+> **Status: Early development (WIP).** English game prompts are verified on real recordings; other game languages are still marked unverified in `keywords.json`.
+
 After your stream ends, drop in your Apex recording and the app finds up to 3 fights worth posting to YouTube. You can play them, fine-tune the start and end, skip the ones you don't want, then export them as 16:9 MP4s. The original recording is only read, never modified.
 
 ## Requirements
@@ -17,16 +19,16 @@ After your stream ends, drop in your Apex recording and the app finds up to 3 fi
 dotnet run --project src\ApexHighlighter.App -c Release
 ```
 
-If Windows shows "Application Control policy has blocked this file", that is Smart App Control (SAC) blocking a new unsigned program. **Keep SAC on.** Turning it off removes that protection for every program on the PC, and on many Windows versions it can only be turned back on by resetting Windows. Instead:
+If Windows shows "Application Control policy has blocked this file" (`0x800711C7`), that is Smart App Control (SAC) blocking an unsigned binary. **Keep SAC on.** Turning it off removes that protection for every program on the PC, and on many Windows versions it can only be turned back on by resetting Windows.
 
-- Start the app through `dotnet`, which is signed by Microsoft, instead of the unsigned `ApexHighlighter.App.exe`:
+- Unsigned `.exe` files (`ApexHighlighter.App.exe`, `apexhl.exe`) are blocked when SAC is enforced.
+- Starting through `dotnet` (which is signed by Microsoft) can sometimes work for a specific `.dll`, e.g.:
   ```powershell
   dotnet build src\ApexHighlighter.App -c Release
   dotnet src\ApexHighlighter.App\bin\Release\net11.0-windows10.0.19041.0\ApexHighlighter.App.dll
   ```
-  The CLI and the harness already run this way (`dotnet apexhl.dll`) with SAC on.
-- Or use the CLI below.
-- For builds other people download, sign the release. See [docs/SIGNING.md](docs/SIGNING.md). Signed releases also come with a `SHA256SUMS.txt` file so people can check the download.
+  However, Windows Code Integrity still evaluates unsigned `.dll` assemblies loaded by `dotnet`, so this is **not guaranteed** (for example, `dotnet apexhl.dll` or rebuilt `.dll` files can still be blocked with `0x800711C7`).
+- The reliable way to run with SAC enabled is to use a release signed by a trusted CA. **Current status: releases are not signed yet** (code signing is not set up yet; releases currently include `SHA256SUMS.txt` only). See [docs/SIGNING.md](docs/SIGNING.md) for the signing plan.
 
 Security notes: [docs/SECURITY.md](docs/SECURITY.md).
 
@@ -134,3 +136,13 @@ Twitch download, YouTube upload, paid APIs.
 
 - Private YouTube upload needs you to create an OAuth client in Google Cloud and authorize this app. That is your own account setup, so it can only be hooked up after you do it.
 - Twitch download needs a separate download tool (such as yt-dlp).
+
+## Privacy
+
+This program runs completely locally. It does not collect telemetry, send recordings or OCR results anywhere, or connect to external servers. The only network connection it ever makes is to the local OBS WebSocket server when you explicitly enable OBS auto-scan.
+
+## License & Disclaimer
+
+Licensed under the [MIT License](LICENSE).
+
+This is an unofficial open-source project and is not affiliated with, endorsed by, or associated with Electronic Arts or Respawn Entertainment. Apex Legends is a trademark of Electronic Arts Inc.

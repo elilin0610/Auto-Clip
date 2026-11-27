@@ -2,9 +2,11 @@
 
 [English](SIGNING.md)
 
-有了簽章，別人（以及 Smart App Control）才能在不關閉 SAC 的情況下信任下載來的 `ApexHighlighter.App.exe`。**自己電腦上用不需要簽章**：用 `dotnet ...\ApexHighlighter.App.dll` 啟動就好（見 README），因為 `dotnet.exe` 已經有微軟的簽章。
+有了簽章，別人（以及 Smart App Control）才能在不關閉 SAC 的情況下信任 `ApexHighlighter.App.exe`、`apexhl.exe` 和專案的 `.dll`。即使透過微軟簽過章的 `dotnet.exe` 啟動，Windows Code Integrity 仍會逐檔檢查 CoreCLR 載入的未簽章 `.dll`，因此 `dotnet ...\apexhl.dll` 或重新組建的 `.dll` 依然可能被 `0x800711C7` 擋下；要穩定通過 SAC，必須使用受信任 CA 簽發的簽章。
 
-申請憑證需要你本人的身分文件和付款，只能由你操作。之後的步驟這個 repo 都已經準備好了。
+**目前狀態：** 本專案尚未取得程式碼簽章憑證，因此現階段的發佈檔皆為**未簽章**（仍會附上 `SHA256SUMS.txt`）。
+
+申請憑證（或向 SignPath Foundation 提交開源簽章申請）需由維護者本人操作；本 repo 的打包與發佈腳本已先預留好對應結構，待核准後即可接上。
 
 ## 怎麼選
 
@@ -43,6 +45,17 @@
 4. 把 `out\release\*.zip` 和 `out\release\SHA256SUMS.txt` 上傳到 GitHub Release。
 
 如果憑證商提供的是雲端簽章而不是 token，就照它的 signtool 或 GitHub Action 說明，在 `package.ps1 -PublishOnly` 和 `package.ps1 -PackOnly` 之間簽 `out\publish`。
+
+## 方式 C：SignPath Foundation（開源專案免費）
+
+本專案已採用 MIT 授權，符合 SignPath Foundation 的開源授權條件。
+
+1. 將 GitHub repo 設為公開，並先發佈至少一個初始 Release（例如在未設定 `SIGNING_MODE` 時推一個 `v0.1.0` 標籤，`.github/workflows/release.yml` 會先產出含 `SHA256SUMS.txt` 的未簽章 GitHub Release）。
+2. 到 [signpath.org](https://signpath.org/) 提交開源專案申請（審核通常約 1 週）。
+3. 核准後，在 SignPath 設定信任本 repo 的 GitHub Actions 流程，將 SignPath 簽章步驟接進 `.github/workflows/release.yml`，並依 SignPath 規定在 README 補上免費簽章聲明與隱私說明。
+4. 注意：
+   - 簽出來的數位簽章發行者會顯示為 **SignPath Foundation**。
+   - SignPath 用於 CI 正式發佈版簽章，不適用於本機開發時 `dotnet build` 產出的暫時檔。
 
 ## 核對下載檔（給使用者）
 

@@ -2,6 +2,8 @@
 
 [English](README.md) | **繁體中文**
 
+> **狀態：早期開發中（WIP）。** 英文遊戲提示已用實際錄影驗證；其他遊戲語言在 `keywords.json` 裡仍標記為未完整驗證。
+
 關台後把 Apex 錄影丟進來，程式會找出最多 3 段值得發 YouTube 的交戰。你可以播放、微調起訖、跳過不要的，再匯出成 16:9 MP4。原始錄影只讀取，不會修改。
 
 ## 需要
@@ -17,16 +19,16 @@
 dotnet run --project src\ApexHighlighter.App -c Release
 ```
 
-如果 Windows 跳出「Application Control policy has blocked this file」，那是 Smart App Control（SAC）在擋未簽章的新程式。**請不要關掉 SAC。**關掉後整台電腦的所有程式都失去這層保護，而且在不少 Windows 版本上要重設 Windows 才能再打開。改用下面的方法：
+如果 Windows 跳出「Application Control policy has blocked this file」（`0x800711C7`），那是 Smart App Control（SAC）在擋未簽章的執行檔或函式庫。**請不要關掉 SAC。** 關掉後整台電腦的所有程式都失去這層保護，而且在不少 Windows 版本上要重設 Windows 才能再打開。
 
-- 透過微軟簽過章的 `dotnet` 啟動，不要直接執行沒簽章的 `ApexHighlighter.App.exe`：
+- SAC 強制啟用時，未簽章的 `.exe`（`ApexHighlighter.App.exe`、`apexhl.exe`）都會被擋。
+- 透過微軟簽過章的 `dotnet` 啟動 `.dll` 有時能跑，例如：
   ```powershell
   dotnet build src\ApexHighlighter.App -c Release
   dotnet src\ApexHighlighter.App\bin\Release\net11.0-windows10.0.19041.0\ApexHighlighter.App.dll
   ```
-  CLI 和 harness 已經是這樣跑（`dotnet apexhl.dll`），SAC 開著也能用。
-- 或先用下面的 CLI。
-- 要給別人下載的版本，請替發佈檔簽章，見 [docs/SIGNING.zh-TW.md](docs/SIGNING.zh-TW.md)。發佈時會附上 `SHA256SUMS.txt`，讓下載的人可以核對檔案。
+  但 Windows Code Integrity 仍會逐檔檢查 `dotnet` 載入的未簽章 `.dll`，因此**不保證每次都能通過**（實測 `dotnet apexhl.dll` 或重新組建後的 `.dll` 仍可能被 `0x800711C7` 攔截）。
+- 在開著 SAC 的電腦上穩定執行的正途，是使用受信任 CA 簽章的發佈版。**目前狀態：尚未申請程式碼簽章憑證，現階段的發佈檔皆為未簽章**（目前僅附上 `SHA256SUMS.txt` 供核對）。簽章規劃與設定方式見 [docs/SIGNING.zh-TW.md](docs/SIGNING.zh-TW.md)。
 
 資安說明：[docs/SECURITY.zh-TW.md](docs/SECURITY.zh-TW.md)。
 
@@ -134,3 +136,13 @@ Twitch 下載、YouTube 上傳、付費 API。
 
 - YouTube 私人上傳需要你在 Google Cloud 建立 OAuth 用戶端並授權本程式，屬於你的帳號設定，要你自己操作後才能接上。
 - Twitch 下載需要另外安裝下載工具（例如 yt-dlp）。
+
+## 隱私說明
+
+本程式完全在本機執行，不收集任何遙測資料、不上傳錄影或 OCR 結果，也不會連線到外部伺服器。唯一會建立的網路連線，只有你手動啟用 OBS 自動掃描時連往本機 OBS WebSocket。
+
+## 授權與免責聲明
+
+本專案採用 [MIT 授權條款](LICENSE)。
+
+本專案為非官方開源工具，與 Electronic Arts 或 Respawn Entertainment 無關，亦未獲其背書或授權。Apex Legends 為 Electronic Arts Inc. 之商標。
