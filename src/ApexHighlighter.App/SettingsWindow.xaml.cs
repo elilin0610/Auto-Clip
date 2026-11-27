@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        WindowTheme.ApplyDarkTitleBar(this, Color.FromRgb(0x1F, 0x22, 0x29));
         UiLanguageBox.ItemsSource = Loc.Languages;
         UiLanguageBox.SelectedItem = Loc.Languages.First(l => l.Code == Loc.Current);
 

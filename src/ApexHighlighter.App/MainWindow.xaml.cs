@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WindowTheme.ApplyDarkTitleBar(this, Color.FromRgb(0x16, 0x18, 0x1D));
         ClipList.ItemsSource = _clips;
         _clips.CollectionChanged += (_, e) =>
         {

@@ -203,10 +203,10 @@
             <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="6" BorderBrush="{StaticResource Line}" BorderThickness="1">
                 <DockPanel Margin="10">
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <Grid Height="18" x:Name="MarkerHost" Margin="5,0">
-                            <Canvas x:Name="Markers" ClipToBounds="True" Background="#22262E"
+                        <Border Height="18" x:Name="MarkerHost" Margin="7,0" CornerRadius="3" ClipToBounds="True" Background="#22262E">
+                            <Canvas x:Name="Markers" ClipToBounds="True" Background="Transparent"
                                     MouseLeftButtonDown="Markers_MouseDown" MouseMove="Markers_MouseMove" MouseLeftButtonUp="Markers_MouseUp"/>
-                        </Grid>
+                        </Border>
                         <Slider x:Name="Timeline" Minimum="0" Maximum="1" IsMoveToPointEnabled="True" Margin="0,2,0,0"
                                 ValueChanged="Timeline_ValueChanged" PreviewMouseDown="Timeline_MouseDown" PreviewMouseUp="Timeline_MouseUp"/>
                         <DockPanel Margin="0,6,0,0">
