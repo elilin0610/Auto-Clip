@@ -37,8 +37,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private MediaInfo? _info;
     private CancellationTokenSource? _cts;
-    private bool _playing, _dragging, _updatingSlider, _previewUnsupported;
-    private double? _stopAt;
+    private bool _playing, _dragging, _updatingSlider, _previewUnsupported, _mediaOpened;
+    private double? _stopAt, _pendingSeek;
     private KeywordConfig? _cfg;
     // The list hint depends on state, so remember which one is showing and re-render it when the language changes.
     private string _hintKey = "hint.initial";
@@ -101,6 +101,10 @@ public partial class MainWindow : Window
         FormatBox.SelectedIndex = (int)st.ExportFormat;
         MixBox.IsChecked = st.MixAllTracks;
         LoudnormBox.IsChecked = st.NormalizeLoudness;
+        VolumeSlider.Value = Math.Clamp(st.PreviewVolume, 0, 1);
+        Player.Volume = VolumeSlider.Value;
+        Player.IsMuted = st.PreviewMuted;
+        MuteButton.Content = Player.IsMuted || Player.Volume <= 0.001 ? "🔇" : "🔊";
         AudioBox.SelectionChanged += (_, _) => UpdatePreviewTrackHint();
         RestartObs();
 
@@ -148,6 +152,8 @@ public partial class MainWindow : Window
         s.ExportFormat = SelectedFormat;
         s.MixAllTracks = MixBox.IsChecked == true;
         s.NormalizeLoudness = LoudnormBox.IsChecked == true;
+        s.PreviewVolume = VolumeSlider.Value;
+        s.PreviewMuted = Player.IsMuted;
         s.Save();
     }
 
@@ -251,6 +257,7 @@ public partial class MainWindow : Window
         if (_cts != null || _queue.Count > 0)
         {
             if (_queue.Enqueue(path)) Log(Loc.F("log.obsBusy", path));
+            UpdateQueueBadge();
             return;
         }
         Log(Loc.F("log.obsRecording", path));
@@ -263,6 +270,7 @@ public partial class MainWindow : Window
         if (paths.Count == 0) return;
         if (paths.Count == 1 && _cts == null) { await OpenFileAsync(paths[0]); return; }
         foreach (var p in paths) if (_queue.Enqueue(p)) Log(Loc.F("log.queued", p, _queue.Count));
+        UpdateQueueBadge();
         Log(Loc.F("log.batch", paths.Count));
         if (_cts == null) RunPending();
     }
@@ -290,8 +298,16 @@ public partial class MainWindow : Window
     /// <summary>Starts on the next queued recording, if any and if nothing is running.</summary>
     private void RunPending()
     {
-        if (_cts != null || !_queue.TryDequeue(out var p)) return;
+        if (_cts != null || !_queue.TryDequeue(out var p)) { UpdateQueueBadge(); return; }
+        UpdateQueueBadge();
         Dispatcher.BeginInvoke(async () => await ProcessAsync(p));
+    }
+
+    private void UpdateQueueBadge()
+    {
+        int n = _queue.Count;
+        QueueBadge.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (n > 0) QueueText.Text = Loc.F("queue.badge", n);
     }
 
     // ───────────── 介面語言切換與顯示文字 ─────────────
@@ -310,6 +326,7 @@ public partial class MainWindow : Window
 
         FillFormats();
         UpdateObsText();
+        UpdateQueueBadge();
         GameLangText.Text = _detectedGameLang == null ? Loc.T("game.auto")
             : Loc.F(_gameLangSure ? "game.detected" : "game.uncertain", GameLanguageNames.GetValueOrDefault(_detectedGameLang, _detectedGameLang));
 
@@ -324,6 +341,7 @@ public partial class MainWindow : Window
         ListHint.Text = Loc.F(_hintKey, _hintArgs);
         PlayButton.Content = Loc.T(_playing ? "player.pause" : "player.play");
         if (_previewUnsupported) PlayerHint.Text = Loc.T("player.unsupported");
+        UpdateButtons();
         DrawMarkers();
     }
 
@@ -378,14 +396,16 @@ public partial class MainWindow : Window
         if (_cts != null)
         {
             if (_queue.Enqueue(path)) Log(Loc.F("log.queued", path, _queue.Count));
+            UpdateQueueBadge();
             return false;
         }
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
         try
         {
             SetBusy(true, Loc.T("st.reading"));
-            using var cts = new CancellationTokenSource();
-            var info = await MediaInfo.ProbeAsync(path, cts.Token);
-            info = await info.WithTrackVolumesAsync(cts.Token);
+            var info = await MediaInfo.ProbeAsync(path, ct);
+            info = await info.WithTrackVolumesAsync(ct);
             _info = info;
             _clips.Clear();
             _detectedGameLang = null;
@@ -399,6 +419,8 @@ public partial class MainWindow : Window
             _ticks = [];
 
             _previewUnsupported = false;
+            _mediaOpened = false;
+            _pendingSeek = null;
             Player.Source = new Uri(path);
             Player.Play(); Player.Pause();
             _playing = false;
@@ -407,15 +429,22 @@ public partial class MainWindow : Window
             Log(Loc.F("log.imported", path, info.Width, info.Height, TimeFmt.Hms(info.Duration), info.AudioTracks.Count));
             SetHint("hint.imported");
             UpdatePreviewTrackHint();
-            SetBusy(false, Loc.T("st.ready"));
 
             // Seen this exact file before? Show the previous scan instead of making the user wait for a new one.
             if (ScanCache.TryLoad(path) is { } prev)
             {
                 ShowScanResult(prev.Result);
                 Log(Loc.F("log.cacheLoaded", prev.SavedAt.ToString("yyyy-MM-dd HH:mm")));
+                SetBusy(false, Loc.T("st.ready"));
                 return true;
             }
+            SetBusy(false, Loc.T("st.ready"));
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            SetBusy(false, Loc.T("st.cancelled"));
+            Log(Loc.T("log.importCancelled"));
             return false;
         }
         catch (Exception ex)
@@ -425,6 +454,12 @@ public partial class MainWindow : Window
             // While working through a queue nobody may be watching; don't stop it with a dialog.
             if (_queue.Count == 0) MessageBox.Show(this, ex.Message, Loc.T("st.importFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
+        }
+        finally
+        {
+            _cts?.Dispose();
+            _cts = null;
+            UpdateButtons();
         }
     }
 
@@ -444,6 +479,7 @@ public partial class MainWindow : Window
             MaxCandidates = Math.Max(1, st.MaxCandidates),
             MinScore = st.MinScore,
             MaxClipLength = st.MaxClipLength,
+            VerifyCandidates = st.VerifyCandidates,
         };
         _cts = new CancellationTokenSource();
         SetBusy(true, Loc.T("st.scanning"));
@@ -620,8 +656,25 @@ public partial class MainWindow : Window
     private void OpenOut_Click(object sender, RoutedEventArgs e)
     {
         var d = OutDirBox.Text.Trim();
-        if (!Directory.Exists(d)) Directory.CreateDirectory(d);
-        Process.Start(new ProcessStartInfo("explorer.exe", d) { UseShellExecute = true });
+        if (string.IsNullOrWhiteSpace(d)) return;
+        try
+        {
+            if (!Directory.Exists(d)) Directory.CreateDirectory(d);
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(System.IO.Path.GetFullPath(d));
+            Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, Loc.F("msg.cantOpenDir", ex.Message), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ToggleAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_clips.Count == 0) return;
+        bool next = !_clips.All(c => c.Keep);
+        foreach (var c in _clips) c.Keep = next;
     }
 
     // ───────────── 片段清單：新增、刪除、選取、微調起訖時間 ─────────────
@@ -853,11 +906,40 @@ public partial class MainWindow : Window
 
     private void Player_MediaOpened(object sender, RoutedEventArgs e)
     {
+        _mediaOpened = true;
         var dur = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan.TotalSeconds : _info?.Duration ?? 1;
         Timeline.Maximum = Math.Max(1, _info?.Duration ?? dur);
         Timeline.SmallChange = 1; Timeline.LargeChange = 10;
+        ApplyPlaybackSpeed();
+        if (_pendingSeek is { } ps) { _pendingSeek = null; SeekTo(ps); }
         DrawMarkers();
         UpdateButtons();
+    }
+
+    private void ApplyPlaybackSpeed()
+    {
+        if (SpeedBox?.SelectedItem is ComboBoxItem { Tag: string s }
+            && double.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var rate))
+            Player.SpeedRatio = rate;
+    }
+
+    private void SpeedBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Player != null) ApplyPlaybackSpeed();
+    }
+
+    private void Mute_Click(object sender, RoutedEventArgs e)
+    {
+        Player.IsMuted = !Player.IsMuted;
+        MuteButton.Content = Player.IsMuted || Player.Volume <= 0.001 ? "🔇" : "🔊";
+    }
+
+    private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (Player == null || MuteButton == null) return;
+        Player.Volume = e.NewValue;
+        if (e.NewValue > 0.001 && Player.IsMuted) Player.IsMuted = false;
+        MuteButton.Content = Player.IsMuted || e.NewValue <= 0.001 ? "🔇" : "🔊";
     }
 
     private void Player_MediaFailed(object? sender, ExceptionRoutedEventArgs e)
@@ -897,7 +979,8 @@ public partial class MainWindow : Window
     {
         if (_info == null) return;
         s = Math.Clamp(s, 0, _info.Duration);
-        Player.Position = TimeSpan.FromSeconds(s);
+        if (_mediaOpened) Player.Position = TimeSpan.FromSeconds(s);
+        else _pendingSeek = s;
         _updatingSlider = true;
         Timeline.Value = s;
         _updatingSlider = false;
@@ -941,13 +1024,18 @@ public partial class MainWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.OriginalSource is TextBox || _info == null) return;
+        double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 2;
         switch (e.Key)
         {
             case Key.Space: PlayPause_Click(this, e); e.Handled = true; break;
-            case Key.Left: SeekTo(Player.Position.TotalSeconds - 2); e.Handled = true; break;
-            case Key.Right: SeekTo(Player.Position.TotalSeconds + 2); e.Handled = true; break;
+            case Key.Left: SeekTo(Player.Position.TotalSeconds - step); e.Handled = true; break;
+            case Key.Right: SeekTo(Player.Position.TotalSeconds + step); e.Handled = true; break;
             case Key.I: SetHere(true); e.Handled = true; break;
             case Key.O: SetHere(false); e.Handled = true; break;
+            case Key.Delete when Selected is { } c && _cts == null:
+                _clips.Remove(c); e.Handled = true; break;
+            case Key.Enter when e.OriginalSource is not Button && Selected != null:
+                PlayClip_Click(this, e); e.Handled = true; break;
         }
     }
 
@@ -966,9 +1054,13 @@ public partial class MainWindow : Window
     {
         bool b = busy ?? _cts != null;
         bool has = _info != null;
+        int ticked = _clips.Count(c => c.Keep);
         ScanButton.IsEnabled = has && !b;
-        ExportButton.IsEnabled = has && !b && _clips.Any(c => c.Keep);
+        ExportButton.IsEnabled = has && !b && ticked > 0;
+        ExportButton.Content = ticked > 0 ? Loc.F("exp.buttonCount", ticked) : Loc.T("exp.button");
         AddButton.IsEnabled = has && !b;
+        ToggleAllButton.IsEnabled = _clips.Count > 0 && !b;
+        ToggleAllButton.Content = Loc.T(_clips.Count > 0 && _clips.All(c => c.Keep) ? "btn.selectNone" : "btn.selectAll");
         PlayButton.IsEnabled = has;
     }
 

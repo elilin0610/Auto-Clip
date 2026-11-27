@@ -5,7 +5,8 @@
     "en": [ "SPECTATING", "KILLCAM", "DEATH RECAP" ],
     "zh-Hant": [ "觀戰", "正在觀看", "死亡回顧" ],
     "zh-Hans": [ "观战", "正在观看", "死亡回顾" ],
-    "ja": [ "観戦中" ]
+    "ja": [ "観戦中", "観戦", "キルカメラ", "デス概要" ],
+    "de": [ "ZUSCHAUER", "TODESRÜCKBLICK", "KILLCAM" ]
   },
   "languages": [
     {
@@ -43,14 +44,15 @@
     {
       "id": "zh-Hans",
       "ocr": [ "zh-Hans-CN", "zh-Hans", "zh-CN" ],
-      "anchors": [ "剩余小队", "小队剩余" ],
+      "anchors": [ "下个等级", "剩余小队", "小队剩余" ],
       "verified": false,
       "rules": [
-        { "kind": "Knock", "phrases": [ "击倒" ], "forbidPhrases": [ "被击倒", "你被" ] },
-        { "kind": "SquadWipe", "phrases": [ "全队淘汰", "小队已淘汰", "团灭" ], "forbidPhrases": [ "你的小队" ] },
-        { "kind": "Elimination", "phrases": [ "淘汰", "击杀" ], "forbidPhrases": [ "被淘汰", "被击杀", "小队" ] },
+        { "kind": "Assist", "phrases": [ "助攻" ], "maxPrefix": 2 },
+        { "kind": "Knock", "phrases": [ "击倒" ], "maxPrefix": 2, "forbidPhrases": [ "被击倒", "你被", "击倒护盾" ] },
+        { "kind": "SquadWipe", "phrases": [ "全队淘汰", "小队已淘汰", "小队淘汰", "团灭", "全队歼灭", "小队歼灭" ], "maxPrefix": 2, "forbidPhrases": [ "你的小队" ] },
+        { "kind": "Elimination", "phrases": [ "淘汰", "击杀" ], "maxPrefix": 2, "forbidPhrases": [ "被淘汰", "被击杀", "你的小队", "小队", "淘汰者" ] },
         { "kind": "KillLeader", "phrases": [ "击杀王", "击杀领先" ], "requireAny": [ "你是", "你成为" ] },
-        { "kind": "Champion", "phrases": [ "APEX冠军", "APEX 冠军" ], "forbidPhrases": [ "冠军小队" ] }
+        { "kind": "Champion", "phrases": [ "APEX冠军", "APEX 冠军" ], "maxPrefix": 6, "forbidPhrases": [ "冠军小队" ] }
       ]
     },
     {
@@ -59,24 +61,28 @@
       "anchors": [ "残り部隊", "部隊残り" ],
       "verified": false,
       "rules": [
-        { "kind": "Knock", "phrases": [ "ダウン" ], "forbidPhrases": [ "ダウンされ" ] },
-        { "kind": "SquadWipe", "phrases": [ "部隊全滅", "部隊を全滅" ], "forbidPhrases": [ "あなたの部隊" ] },
-        { "kind": "Elimination", "phrases": [ "キル", "倒した" ], "forbidPhrases": [ "キルされ", "キルリーダー" ] },
+        { "kind": "Assist", "phrases": [ "アシスト" ], "maxPrefix": 2 },
+        { "kind": "Knock", "phrases": [ "ダウン" ], "maxPrefix": 2, "forbidPhrases": [ "ダウンされ", "ノックダウンシールド", "ダウンシールド" ] },
+        { "kind": "SquadWipe", "phrases": [ "部隊全滅", "部隊を全滅" ], "maxPrefix": 2, "forbidPhrases": [ "あなたの部隊", "自部隊" ] },
+        { "kind": "Elimination", "phrases": [ "キル", "倒した" ], "maxPrefix": 2, "forbidPhrases": [ "キルされ", "キルリーダー", "キルログ", "キルカメラ" ] },
         { "kind": "KillLeader", "phrases": [ "キルリーダー" ], "requireAny": [ "あなたが" ] },
-        { "kind": "Champion", "phrases": [ "チャンピオン" ], "forbidPhrases": [ "チャンピオン部隊" ] }
+        { "kind": "Champion", "phrases": [ "チャンピオン" ], "maxPrefix": 8, "forbidPhrases": [ "チャンピオン部隊" ] }
       ]
     },
     {
       "id": "de",
       "ocr": [ "de-DE", "de" ],
       "anchors": [ "TRUPPS ÜBRIG", "VERBLEIBENDE TRUPPS" ],
+      "upperCaseOnly": true,
+      "ignore": [ "DEIN TRUPP", "TRUPPS ÜBRIG", "KO-SCHILD" ],
       "verified": false,
       "rules": [
-        { "kind": "Knock", "phrases": [ "NIEDERGESTRECKT" ], "forbidWords": [ "VON", "WURDEST" ] },
-        { "kind": "SquadWipe", "phrases": [ "TRUPP AUSGELÖSCHT", "TRUPP ELIMINIERT" ], "forbidWords": [ "DEIN" ] },
-        { "kind": "Elimination", "phrases": [ "ELIMINIERT" ], "forbidWords": [ "VON", "TRUPP", "DEIN", "WURDEST" ] },
+        { "kind": "Assist", "phrases": [ "ASSIST", "UNTERSTÜTZUNG" ], "maxPrefix": 2 },
+        { "kind": "Knock", "phrases": [ "NIEDERGESTRECKT" ], "maxPrefix": 2, "forbidWords": [ "VON", "WURDEST", "SCHILD" ] },
+        { "kind": "SquadWipe", "phrases": [ "TRUPP AUSGELÖSCHT", "TRUPP ELIMINIERT" ], "maxPrefix": 2, "forbidWords": [ "DEIN", "VON" ] },
+        { "kind": "Elimination", "phrases": [ "ELIMINIERT" ], "maxPrefix": 2, "forbidWords": [ "VON", "TRUPP", "DEIN", "WURDEST", "TEAM" ] },
         { "kind": "KillLeader", "phrases": [ "KILL LEADER", "KILL-LEADER" ], "requireAny": [ "DU BIST" ] },
-        { "kind": "Champion", "phrases": [ "APEX-CHAMPION", "APEX CHAMPION" ], "forbidWords": [ "TRUPP" ] }
+        { "kind": "Champion", "phrases": [ "APEX-CHAMPION", "APEX CHAMPION" ], "maxPrefix": 12, "forbidWords": [ "TRUPP" ] }
       ]
     }
   ]

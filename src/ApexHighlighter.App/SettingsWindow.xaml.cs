@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -30,7 +31,19 @@ public partial class SettingsWindow : Window
         MaxClipsBox.Text = s.MaxCandidates.ToString(inv);
         MinScoreBox.Text = s.MinScore.ToString("0.##", inv);
         MaxLenBox.Text = s.MaxClipLength.ToString("0", inv);
+        VerifyBox.IsChecked = s.VerifyCandidates;
+        UpdateVersionText();
+        Loc.Changed += UpdateVersionText;
+        Closed += (_, _) => Loc.Changed -= UpdateVersionText;
         Closing += (_, _) => { SaveScan(); SaveObs(); };
+    }
+
+    private void UpdateVersionText()
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        var v = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
+                ?? asm.GetName().Version?.ToString(3) ?? "dev";
+        VersionText.Text = Loc.F("set.version", v);
     }
     
     private void UiLanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -58,6 +71,7 @@ public partial class SettingsWindow : Window
         if (int.TryParse(MaxClipsBox.Text.Trim(), out var n) && n is >= 1 and <= 50) s.MaxCandidates = n;
         if (double.TryParse(MinScoreBox.Text.Trim(), num, inv, out var m) && m is >= 0 and <= 50) s.MinScore = m;
         if (double.TryParse(MaxLenBox.Text.Trim(), num, inv, out var l) && (l == 0 || l is >= 15 and <= 3600)) s.MaxClipLength = l;
+        s.VerifyCandidates = VerifyBox.IsChecked == true;
     }
 
     private void SaveObs()

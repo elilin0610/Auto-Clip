@@ -244,11 +244,16 @@ public sealed class Scanner
     }
 
     // 二次確認用：把一段交戰裡讀得不夠確定的提示附近，用更高的 fps 重讀一次。讀不到畫面就回傳 null（保留原判斷）。
+    // 若弱提示包含可能出現在非擊殺區的大橫幅（冠軍 / 擊殺王），改讀整張畫面避免被局部 ROI 裁掉。
+    internal static bool RereadNeedsFullFrame(Candidate c, ScanOptions opt) =>
+        CandidateVerifier.WeakEvents(c, opt).Any(e => e.Kind is EventKind.Champion or EventKind.KillLeader);
+
     private static async Task<(IReadOnlyList<PromptHit> Hits, int Frames)?> RereadAsync(MediaInfo info, Candidate c, KeywordMatcher matcher,
         OcrReader reader, FrameRegion? roi, ScanOptions opt, List<string> notes, CancellationToken ct)
     {
         var hits = new List<PromptHit>();
         int frames = 0;
+        var rereadRoi = RereadNeedsFullFrame(c, opt) ? null : roi;
         try
         {
             foreach (var (start, end) in CandidateVerifier.Windows(c, opt, info.Duration))
@@ -257,7 +262,7 @@ public sealed class Scanner
                 {
                     try
                     {
-                        foreach (var l in await reader.ReadAsync(f.Bgra, f.Width, f.Height, roi))
+                        foreach (var l in await reader.ReadAsync(f.Bgra, f.Width, f.Height, rereadRoi))
                             if (matcher.Match(l.Text) is { } m)
                                 hits.Add(new PromptHit(start + f.Time, m.Kind, l.Text, m.After, l.X, l.Y, l.W, l.H));
                     }

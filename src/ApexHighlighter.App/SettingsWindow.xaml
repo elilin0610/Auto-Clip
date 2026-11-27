@@ -58,6 +58,9 @@
             <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{l:Tr set.maxLen}" Margin="0,6,0,0"/>
             <TextBox Grid.Row="2" Grid.Column="1" x:Name="MaxLenBox" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr set.maxLen}"/>
         </Grid>
+        <CheckBox x:Name="VerifyBox" Foreground="#E6E8EE" Margin="0,10,0,0">
+            <TextBlock Text="{l:Tr set.verify}" TextWrapping="Wrap"/>
+        </CheckBox>
         <TextBlock Text="{l:Tr set.scanNote}" TextWrapping="Wrap" Foreground="#9AA1AE" FontSize="12" Margin="0,8,0,0"/>
 
         <Border BorderBrush="#2E323B" BorderThickness="0,1,0,0" Margin="0,18,0,14"/>
@@ -93,7 +96,10 @@
         </DockPanel>
         <TextBlock Text="{l:Tr set.obsNote}" TextWrapping="Wrap" Foreground="#9AA1AE" FontSize="12" Margin="0,8,0,0"/>
 
-        <Button Content="{l:Tr set.close}" HorizontalAlignment="Right" Margin="0,20,0,0" Padding="16,5" IsCancel="True" IsDefault="True"
-                Click="Close_Click"/>
+        <DockPanel Margin="0,20,0,0">
+            <Button DockPanel.Dock="Right" Content="{l:Tr set.close}" Padding="16,5" IsCancel="True" IsDefault="True"
+                    Click="Close_Click"/>
+            <TextBlock x:Name="VersionText" Foreground="#6E7583" FontSize="11.5" VerticalAlignment="Center"/>
+        </DockPanel>
     </StackPanel>
 </Window>

@@ -242,9 +242,12 @@ public static class Loc
         ["player.play"] = ["▶ Play", "▶ 播放", "▶ 再生"],
         ["player.pause"] = ["❚❚ Pause", "❚❚ 暫停", "❚❚ 一時停止"],
         ["player.keys"] = [
-            "Space play/pause   ←→ 2 s   I/O set start/end",
-            "空白鍵播放／暫停　←→ 2 秒　I／O 設起訖",
-            "Space 再生／一時停止　←→ 2 秒　I／O 開始・終了を設定"],
+            "Space play/pause   ←→ 2 s (Shift 10 s)   I/O start/end   Del remove",
+            "空白鍵播放／暫停　←→ 2 秒（Shift 10 秒）　I／O 設起訖　Del 刪除",
+            "Space 再生／停止　←→ 2 秒（Shift 10 秒）　I／O 開始・終了　Del 削除"],
+        ["player.speedTip"] = ["Playback speed", "播放速度", "再生速度"],
+        ["player.muteTip"] = ["Mute / unmute preview", "靜音／取消靜音", "ミュート切替"],
+        ["player.volTip"] = ["Preview volume", "預覽音量", "プレビュー音量"],
         ["player.preview"] = ["Preview", "預覽", "プレビュー"],
         ["player.unsupported"] = [
             "This format can't be previewed (scanning and export still work)",
@@ -465,5 +468,16 @@ public static class Loc
             "Score: knock 1, elimination 1.5, squad wipe 2.5, kill leader 1, champion 4, assist 0.5. Longer streams can use more clips. A fight longer than the limit is split at its longest pause. Applies from the next scan.",
             "分數：擊倒 1、淘汰 1.5、全隊淘汰 2.5、擊殺王 1、冠軍 4、助攻 0.5。長時間直播可以把段數調高。超過最長秒數的交戰會從中間最長的空檔切開。下次掃描生效。",
             "スコア：ダウン 1、キル 1.5、部隊全滅 2.5、キルリーダー 1、チャンピオン 4、アシスト 0.5。長時間の配信ではクリップ数を増やせます。最大長を超える交戦は最も長い間で分割します。次回のスキャンから反映されます。"],
+        ["set.verify"] = [
+            "Re-check weak prompts (second look)",
+            "二次確認弱提示（重讀降低誤判）",
+            "不確かな表示を再確認（誤検出を減らす）"],
+        ["set.version"] = ["Version {0}", "版本 {0}", "バージョン {0}"],
+        ["btn.selectAll"] = ["All", "全選", "全選択"],
+        ["btn.selectNone"] = ["None", "全不選", "全解除"],
+        ["exp.buttonCount"] = ["Export ticked ({0})", "匯出勾選 ({0})", "選択を書き出す ({0})"],
+        ["queue.badge"] = ["Queue: {0}", "佇列：{0} 支", "待機：{0} 件"],
+        ["msg.cantOpenDir"] = ["Cannot open the output folder: {0}", "無法開啟輸出資料夾：{0}", "出力フォルダーを開けません：{0}"],
+        ["log.importCancelled"] = ["Import cancelled.", "匯入已取消。", "読み込みをキャンセルしました。"],
     };
 }

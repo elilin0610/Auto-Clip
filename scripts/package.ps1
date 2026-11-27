@@ -26,10 +26,12 @@ param(
     [string]$CertThumbprint = "",
     [string]$TimestampUrl = "http://timestamp.digicert.com",
     [switch]$PublishOnly,
-    [switch]$PackOnly
+    [switch]$PackOnly,
+    [switch]$NoRestore
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $PSScriptRoot
 $Out = Join-Path $Root "out"
 $Pub = Join-Path $Out "publish"
@@ -44,8 +46,10 @@ function Invoke-Checked([string]$exe, [string[]]$argList) {
 if (-not $PackOnly) {
     if (Test-Path $Pub) { Remove-Item -Recurse -Force $Pub }
     foreach ($k in $Projects.Keys) {
-        Invoke-Checked "dotnet" @("publish", (Join-Path $Root $Projects[$k]), "-c", "Release", "-o", (Join-Path $Pub $k),
+        $pubArgs = @("publish", (Join-Path $Root $Projects[$k]), "-c", "Release", "-o", (Join-Path $Pub $k),
             "-p:Version=$Version", "-nologo", "-v", "q")
+        if ($NoRestore) { $pubArgs += "--no-restore" }
+        Invoke-Checked "dotnet" $pubArgs
     }
 
     if ($CertThumbprint) {

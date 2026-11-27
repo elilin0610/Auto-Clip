@@ -29,11 +29,14 @@ public sealed class AppSettings
     public bool WindowMaximized { get; set; }
     public bool MixAllTracks { get; set; }
     public bool NormalizeLoudness { get; set; }
+    public double PreviewVolume { get; set; } = 1.0;
+    public bool PreviewMuted { get; set; }
 
     // Highlight selection (see ScanOptions).
     public int MaxCandidates { get; set; } = 3;
     public double MinScore { get; set; } = 2.0;
     public double MaxClipLength { get; set; } = 120;
+    public bool VerifyCandidates { get; set; } = true;
     /// <summary>Game language found by the last confident scan; the next scan tries it first.</summary>
     public string? LastGameLanguage { get; set; }
 

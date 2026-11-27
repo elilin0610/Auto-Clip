@@ -115,6 +115,20 @@ public class VerifierTests
         Assert.Equal((109.0, 114.5), w[0]);
         Assert.Equal((149.0, 152.5), w[1]);
     }
+
+    [Fact]
+    public void Reread_uses_full_frame_when_weak_events_include_champion_or_kill_leader()
+    {
+        var weakChamp = Fight(100, RejectKind.None, Ev(110, EventKind.Champion, samples: 1));
+        var strongChamp = Fight(100, RejectKind.None, Ev(110, EventKind.Champion, samples: 4), Ev(115, EventKind.Knock, samples: 1));
+        var weakKnock = Fight(100, RejectKind.None, Ev(110, EventKind.Knock, samples: 1));
+        var weakLeader = Fight(100, RejectKind.None, Ev(110, EventKind.KillLeader, samples: 2));
+
+        Assert.True(Scanner.RereadNeedsFullFrame(weakChamp, Opt()));
+        Assert.False(Scanner.RereadNeedsFullFrame(strongChamp, Opt()));
+        Assert.False(Scanner.RereadNeedsFullFrame(weakKnock, Opt()));
+        Assert.True(Scanner.RereadNeedsFullFrame(weakLeader, Opt()));
+    }
 }
 
 public class PipelineTests

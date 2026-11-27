@@ -85,4 +85,49 @@ public class KeywordTests
         Assert.True(KeywordMatcher.Similarity("WRAITH", "WRA1TH") > 0.8);
         Assert.True(KeywordMatcher.Similarity("WRAITH", "OCTANE") < 0.55);
     }
+
+    private static KeywordMatcher Lang(string id)
+    {
+        var cfg = TestData.Config;
+        var l = cfg.Languages.First(x => x.Id == id);
+        var spect = cfg.Spectate.TryGetValue(id, out var s) ? s : [];
+        return new KeywordMatcher(l, spect);
+    }
+
+    [Theory]
+    [InlineData("zh-Hant", "擊倒 Wraith +150", EventKind.Knock)]
+    [InlineData("zh-Hant", "助攻 擊倒 Octane", EventKind.Assist)]
+    [InlineData("zh-Hans", "击倒 Wraith +150", EventKind.Knock)]
+    [InlineData("zh-Hans", "助攻 击倒 Octane", EventKind.Assist)]
+    [InlineData("ja", "ダウン Wraith +150", EventKind.Knock)]
+    [InlineData("ja", "アシスト Octane", EventKind.Assist)]
+    [InlineData("de", "NIEDERGESTRECKT WRAITH +150", EventKind.Knock)]
+    [InlineData("de", "ASSIST OCTANE", EventKind.Assist)]
+    public void Non_english_rules_match_prompts(string langId, string line, EventKind expected)
+    {
+        Assert.Equal(expected, Lang(langId).Match(line)?.Kind);
+    }
+
+    [Theory]
+    [InlineData("zh-Hant", "擊倒護盾 等級 3")]
+    [InlineData("zh-Hant", "班加羅爾：擊破了敵人的防護罩。")]
+    [InlineData("zh-Hans", "击倒护盾 等级 3")]
+    [InlineData("zh-Hans", "班加罗尔：击倒了一个敌人。")]
+    [InlineData("ja", "ノックダウンシールド Lv3")]
+    [InlineData("ja", "アナウンサー：新しいキルリーダーが誕生しました")]
+    [InlineData("de", "KO-SCHILD")]
+    [InlineData("de", "Ansager: Neuer Kill Leader eliminiert.")]
+    public void Non_english_rules_ignore_subtitles_and_shields(string langId, string line)
+    {
+        Assert.Null(Lang(langId).Match(line));
+    }
+
+    [Theory]
+    [InlineData("ja", "観戦中 Octane")]
+    [InlineData("ja", "キルカメラ")]
+    [InlineData("de", "ZUSCHAUER Octane")]
+    public void Non_english_spectating_lines_are_detected(string langId, string line)
+    {
+        Assert.True(Lang(langId).IsSpectating(line));
+    }
 }

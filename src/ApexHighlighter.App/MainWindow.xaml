@@ -60,9 +60,10 @@
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="*" MinHeight="320"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="110"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="110" MinHeight="56"/>
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
@@ -71,6 +72,10 @@
             <Button x:Name="ScanButton" DockPanel.Dock="Left" Click="Scan_Click" IsEnabled="False" Content="{l:Tr btn.scan}"/>
             <Button x:Name="CancelButton" DockPanel.Dock="Left" Click="Cancel_Click" IsEnabled="False" Content="{l:Tr btn.cancel}"/>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="QueueBadge" Background="#2C2328" BorderBrush="#E5484D" BorderThickness="1" CornerRadius="10"
+                        Padding="8,2" Margin="0,0,12,0" Visibility="Collapsed" VerticalAlignment="Center">
+                    <TextBlock x:Name="QueueText" Foreground="#F4B4B6" FontSize="11.5" FontWeight="SemiBold"/>
+                </Border>
                 <TextBlock x:Name="ObsText" Style="{StaticResource Label}" Margin="0,0,16,0" Visibility="Collapsed"/>
                 <TextBlock x:Name="GameLangText" Style="{StaticResource Label}" ToolTip="{l:Tr game.tip}"/>
                 <Button Margin="10,0,0,0" Click="Settings_Click" Content="{l:Tr btn.settings}" AutomationProperties.Name="{l:Tr set.title}"/>
@@ -96,6 +101,7 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="12,10,12,6">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Margin="0" Click="AddManual_Click" x:Name="AddButton" IsEnabled="False" Content="{l:Tr btn.addHere}"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Margin="0,0,6,0" Click="ToggleAll_Click" x:Name="ToggleAllButton" IsEnabled="False" Content="{l:Tr btn.selectAll}"/>
                         <TextBlock FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" Text="{l:Tr list.title}"/>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" x:Name="ListHint" Margin="12,0,12,8" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12"
@@ -204,16 +210,30 @@
                         <Slider x:Name="Timeline" Minimum="0" Maximum="1" IsMoveToPointEnabled="True" Margin="0,2,0,0"
                                 ValueChanged="Timeline_ValueChanged" PreviewMouseDown="Timeline_MouseDown" PreviewMouseUp="Timeline_MouseUp"/>
                         <DockPanel Margin="0,6,0,0">
-                            <TextBlock DockPanel.Dock="Right" x:Name="TimeText" Text="0:00:00.0 / 0:00:00" VerticalAlignment="Center" FontFamily="Consolas"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="SpeedBox" Width="62" Margin="0,0,8,0" SelectionChanged="SpeedBox_SelectionChanged"
+                                          ToolTip="{l:Tr player.speedTip}" AutomationProperties.Name="{l:Tr player.speedTip}">
+                                    <ComboBoxItem Content="0.5×" Tag="0.5"/>
+                                    <ComboBoxItem Content="1×" Tag="1.0" IsSelected="True"/>
+                                    <ComboBoxItem Content="1.5×" Tag="1.5"/>
+                                    <ComboBoxItem Content="2×" Tag="2.0"/>
+                                </ComboBox>
+                                <Button x:Name="MuteButton" Style="{StaticResource Small}" Width="30" Margin="0,0,4,0" Click="Mute_Click"
+                                        ToolTip="{l:Tr player.muteTip}" Content="🔊"/>
+                                <Slider x:Name="VolumeSlider" Width="64" Minimum="0" Maximum="1" Value="1" VerticalAlignment="Center" Margin="0,0,10,0"
+                                        IsMoveToPointEnabled="True" ValueChanged="VolumeSlider_ValueChanged"
+                                        ToolTip="{l:Tr player.volTip}" AutomationProperties.Name="{l:Tr player.volTip}"/>
+                                <TextBlock x:Name="TimeText" Text="0:00:00.0 / 0:00:00" VerticalAlignment="Center" FontFamily="Consolas"/>
+                            </StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="PlayButton" Click="PlayPause_Click" Width="80" IsEnabled="False" Content="{l:Tr player.play}"/>
                                 <Button Style="{StaticResource Small}" Click="Seek_Click" Tag="-10">−10s</Button>
                                 <Button Style="{StaticResource Small}" Click="Seek_Click" Tag="-2">−2s</Button>
                                 <Button Style="{StaticResource Small}" Click="Seek_Click" Tag="2">+2s</Button>
                                 <Button Style="{StaticResource Small}" Click="Seek_Click" Tag="10">+10s</Button>
-                                <TextBlock Style="{StaticResource Label}" Margin="12,0,6,0" FontSize="11.5" Text="{l:Tr player.keys}"/>
                             </StackPanel>
                         </DockPanel>
+                        <TextBlock Style="{StaticResource Label}" Margin="0,4,0,0" FontSize="11.5" Text="{l:Tr player.keys}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <Grid Background="Black">
                         <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Stop" ScrubbingEnabled="True" Stretch="Uniform"
@@ -225,7 +245,7 @@
         </Grid>
 
         <!-- Export bar -->
-        <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="6" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,10,0,8" Padding="12,8">
+        <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="6" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,10,0,2" Padding="12,8">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" x:Name="ExportInfo" Style="{StaticResource Label}" Margin="0,6,0,0" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
@@ -253,7 +273,10 @@
             </DockPanel>
         </Border>
 
-        <TextBox Grid.Row="3" x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+        <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                      Background="Transparent" ResizeDirection="Rows" Cursor="SizeNS"/>
+
+        <TextBox Grid.Row="4" x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                  FontFamily="Consolas, Microsoft JhengHei UI, Yu Gothic UI" FontSize="12" Background="#111318" Foreground="#AEB5C2" BorderBrush="#2E323B"/>
     </Grid>
 </Window>
