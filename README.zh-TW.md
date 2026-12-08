@@ -1,6 +1,6 @@
 # Apex 精華挑片（第一版：本機、橫式）
 
-[English](README.md) | **繁體中文**
+**繁體中文** | [English](README.md) | [日本語](README.ja.md)
 
 關台後把 Apex 錄影丟進來，程式會找出最多 3 段值得發 YouTube 的交戰。你可以播放、微調起訖、跳過不要的，再匯出成 16:9 MP4。原始錄影只讀取，不會修改。
 
@@ -164,3 +164,5 @@ Twitch 下載、YouTube 上傳、付費 API。
 
 - YouTube 私人上傳需要你在 Google Cloud 建立 OAuth 用戶端並授權本程式，屬於你的帳號設定，要你自己操作後才能接上。
 - Twitch 下載需要另外安裝下載工具（例如 yt-dlp）。
+
+[驗收紀錄](acceptance/%E9%A9%97%E6%94%B6%E7%B4%80%E9%8C%84.md) | [驗證流程](harness/README.zh-TW.md)

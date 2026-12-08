@@ -1,6 +1,6 @@
 # Apex Highlighter (v1: local, landscape)
 
-**English** | [繁體中文](README.zh-TW.md)
+[繁體中文](README.zh-TW.md) | **English** | [日本語](README.ja.md)
 
 After your stream ends, drop in your Apex recording and the app finds up to 3 fights worth posting to YouTube. You can play them, fine-tune the start and end, skip the ones you don't want, then export them as 16:9 MP4s. The original recording is only read, never modified.
 
@@ -164,3 +164,5 @@ Twitch download, YouTube upload, paid APIs.
 
 - Private YouTube upload needs you to create an OAuth client in Google Cloud and authorize this app. That is your own account setup, so it can only be hooked up after you do it.
 - Twitch download needs a separate download tool (such as yt-dlp).
+
+[Acceptance notes](acceptance/%E9%A9%97%E6%94%B6%E7%B4%80%E9%8C%84.en.md) | [Verification harness](harness/README.md)
